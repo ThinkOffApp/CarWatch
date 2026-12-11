@@ -19,6 +19,7 @@ import os
 import sys
 import json
 import os
+import socketserver
 import subprocess
 import urllib.request
 
@@ -3629,6 +3630,14 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class DashboardHTTPServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # The dashboard does not use a DNS name. Avoid the reverse lookup
+        # in HTTPServer.server_bind so startup works with no resolver.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Serve the car's chat page")
     ap.add_argument("--port", type=int, default=8088)
@@ -3640,7 +3649,7 @@ def main() -> None:
     except Exception as e:
         print(f"cloudcar provider not loaded: {e}")
     print(f"CarWatch chat on http://0.0.0.0:{args.port}  (model: {MODEL_URL})")
-    ThreadingHTTPServer(("0.0.0.0", args.port), Handler).serve_forever()
+    DashboardHTTPServer(("0.0.0.0", args.port), Handler).serve_forever()
 
 
 if __name__ == "__main__":
